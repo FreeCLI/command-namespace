@@ -2,6 +2,7 @@
 
 == Unreleased
 
+* Intensity-suffix row: a second notice when `~` is used in a shell that supports `!` (Decided); detection limits (shell identity yes, history-expansion state no; bash and zsh default to the not-certified notice); `OSO_SHELL_BANG` hint OPEN.
 * Intensity-suffix row: the `~` fallback notice prints on every use with no mute (Decided; `OSO_FALLBACK_NOTICE` removed).
 * Repeated-dash OPEN row: scope, config reach and the danger gate are instances of intensity; new hierarchy-depth candidate (Ryan's favoured, not decided) with its open sub-questions. New row: intensity suffix `!` (decided), with interactive bash/zsh non-conforming unless history expansion is off, and fallback `~` (PROVISIONAL, chosen by shell testing).
 * Contextual `-` options (order matters, `install -npm <pkgname>`) versus free `+` flags stated in the spec and design decisions. `--long` row: deprecated, scheduled for deletion in the next major revision of the standard. Repeated-dash OPEN row: intensity with a danger gate, scope and config reach examples, no `+` duplication claim. New PROPOSED row: conformance marker `+osoA.B.C` in tool release versions.

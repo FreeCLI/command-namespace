@@ -2,6 +2,7 @@
 
 == Unreleased
 
+* Intensity-suffix row: fallback `~` Decided (Ryan: "Yes, ~ is the fallback"); shell companion Decided as library only. New OPEN row: whether `-ipv-4` style names are allowed.
 * Intensity-suffix row: docs and help teach `~` in interactive bash/zsh and `!` elsewhere (Decided); the SHOULD to detect history-expanded arguments is removed (users get bad output); no shell-side plugin. `~` stays PROVISIONAL.
 * Intensity-suffix row: a second notice when `~` is used in a shell that supports `!` (Decided); detection limits (shell identity yes, history-expansion state no; bash and zsh default to the not-certified notice); `OSO_SHELL_BANG` hint OPEN.
 * Intensity-suffix row: the `~` fallback notice prints on every use with no mute (Decided; `OSO_FALLBACK_NOTICE` removed).

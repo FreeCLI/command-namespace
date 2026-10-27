@@ -55,6 +55,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 * A lone `-` is an operand (stdin/stdout) and stays legal.
 * `+` free flags (NS-7) are unchanged.
 * Token kinds (decided 2026-10-26, Ryan): switches (`-name`, the rules above), values (bare strings) and bare-word nodes (subcommands such as `help`, `commit`). A bare word is a node only where the namespace declares a node with that name at that position (NS-1, NS-7); otherwise it is a value. Parsers and linters MUST resolve bare words against the namespace and MUST NOT flag them as NS-15 tokens. This keeps `<command> help` valid and reconciles CLI Help CH-2 with NS-15. Details: xref:open-shell-org::concept-command-namespace.adoc#token-kinds[NS-15 token kinds].
+* Order and scope (DECIDED 2026-10-26, Ryan): bare-word nodes impose a fixed order and each node narrows scope; everything after a node is interpreted inside it (`git remote add -name x`). PROPOSED corollaries (not decided): `+` free flags float only within their declaring scope, never above it; no scope re-entry.
 * How a user forces a value that collides with a declared node name is OPEN.
 * `--long` is a deprecated legacy alias, scheduled for deletion in the next major revision of the standard (decided). Frameworks MUST warn at build time for declared `--` spellings and at run time (CD-13 format) for typed `--` forms. See xref:provisional.adoc#legacy-double-dash[Design decisions].
 * Repeated `-` (`--x`, `---x`) is reserved for contextual options; its meaning is OPEN, see xref:provisional.adoc#repeated-dash[Design decisions].

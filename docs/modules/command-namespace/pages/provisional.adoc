@@ -12,7 +12,37 @@ Rows marked *PROVISIONAL* can change before v1. Rows marked *Decided* are settle
 |Free-flag sigil
 |`+` (for example `+yes`, `++verbose`)
 |Decided
-|Free flags are unordered and mean the same thing in every command, and `+` says exactly that: you add things together, and the order doesn't matter (`+yes +verbose` = `+verbose +yes`). `-` and `--` stay with each tool's own flags. Repeating the sigil (`+`, `++`, `+++`) steps through `levels`.
+|Free flags are unordered and mean the same thing in every command, and `+` says exactly that: you add things together, and the order doesn't matter (`+yes +verbose` = `+verbose +yes`). A tool's own options use the single-dash syntax of NS-15 (next rows). Repeating the sigil (`+`, `++`, `+++`) steps through `levels`.
+
+|Long option syntax
+|`-word` (`-version`, `-dry-run`); short alias is one letter (`-v`), and both MAY name the same option
+|Decided
+|Ryan's rule (NS-15). One dash for every option; hyphenated words are fine.
+
+|Bundling
+|None. `-xvz` is the long option `xvz`
+|Decided
+|tar's `-xvz` reads like a command named `xvz` ("what is xvz, are we x-vizzing it?"). A token means what it spells.
+
+|Explicit grouping
+|Single letters joined by hyphens: `-x-v-z`
+|Decided
+|Rejected: `-:xvz` (a colon never reads as grouping), `-"xvz"` (shells strip quotes), `;` (ends a command), parentheses (need quoting in bash and PowerShell).
+
+|Letter-hyphen names
+|Illegal (`-d-lang`, `-f-stop`, `-f-number`; use `-dlang`, `-fstop`, `-fnumber`); a token mixing a group and a long word (`-x-dry-run`) is a usage error (CD-8, exit 2)
+|Decided
+|Keeps every group unambiguous. Cabal's `-f-foo` (disable flag `foo`) is exactly this ambiguity; GHC avoids it with `-fno-foo` and `-XNoFoo`.
+
+|Lone `-`
+|An operand (stdin/stdout, as in `-f -`), legal
+|Decided
+|Long-standing convention; it is not an option.
+
+|[[legacy-double-dash]]`--long` as a legacy alias of `-long`
+|Recommended: accepted as a *deprecated* legacy alias during migration (warn per CD-13), removable in a later major version, never shown in docs, help or examples. The bare end-of-options marker `--` is a separate question.
+|*OPEN* (for Ryan; PROVISIONAL recommendation)
+|Existing scripts and muscle memory use GNU `--`. Accepting it while warning lets them migrate without breaking; keeping it out of docs stops new uses.
 
 |Manifest format
 |JSON5 (`*.manifest.json5`), `manifest: 0`, validated by JSON Schema after parsing

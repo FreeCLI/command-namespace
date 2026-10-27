@@ -2,6 +2,7 @@
 
 == Unreleased
 
+* NS-15 option syntax (decided) in the spec: `-word` long options, one-letter short aliases, no implicit bundling (`-xvz` is a long name), explicit groups `-x-v-z`, letter-hyphen names illegal, lone `-` is an operand. Design decisions gain the decided rows and an OPEN row for `--long` as a legacy alias (recommended: deprecated alias during migration). The free-flag row no longer says `-`/`--` stay with each tool.
 * The resolver command is literally `install` (Decided, replaces the `osh-install` fallback). New section on coexisting with install(1): `legacy/install`, PATH guidance, PROVISIONAL passthrough.
 * Manifests are JSON5 (`examples/npm.manifest.json5`). New `json5.d` translator (comments, trailing commas, unquoted keys, single quotes, hex, line continuations; rejects Infinity/NaN), with unit tests. JSON Schemas validate the parsed data.
 * `+` free-flag sigil is decided (no longer PROVISIONAL).

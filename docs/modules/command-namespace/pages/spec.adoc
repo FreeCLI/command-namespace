@@ -3,7 +3,7 @@
 :page-orig-author: Grok Bot on behalf of Ryan Johnson
 :page-orig-author-github: AMDphreak
 
-Status: *draft v0*. The rule numbers match xref:open-shell-org::concept-command-namespace.adoc[the concept page] (NS-1..NS-14). Items marked PROVISIONAL are listed in xref:provisional.adoc[].
+Status: *draft v0*. The rule numbers match xref:open-shell-org::concept-command-namespace.adoc[the concept page] (NS-1..NS-15). Items marked PROVISIONAL are listed in xref:provisional.adoc[].
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
@@ -43,7 +43,18 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 == Token tables (NS-7)
 
-* A node MAY declare its subcommands, contextual flags (meaning depends on the verb) and free flags (meaning is the same everywhere). Free flags use the `+` sigil (decided), and repeating the sigil steps through `levels`.
+* A node MAY declare its subcommands, contextual flags (meaning depends on the verb) and free flags (meaning is the same everywhere). Free flags use the `+` sigil (decided), and repeating the sigil steps through `levels`. A tool's own `-` options follow NS-15.
+
+== Option syntax (NS-15)
+
+* Decided. Full text, grammar and examples: xref:open-shell-org::concept-command-namespace.adoc#option-syntax[NS-15].
+* `-word` is a long option (`-version`, `-dry-run`); one letter is a short alias (`-v`); both MAY name the same option.
+* No implicit bundling: `-xvz` is the long option `xvz`.
+* Explicit grouping: single letters joined by hyphens, `-x-v-z`.
+* A name that starts with one letter and a hyphen (`-d-lang`, `-f-stop`) is illegal, and a token mixing a group with a long word (`-x-dry-run`) is a usage error (CLI Dispatch CD-8, exit 2). Spell such names `-dlang`, `-fstop`.
+* A lone `-` is an operand (stdin/stdout) and stays legal.
+* `+` free flags (NS-7) are unchanged.
+* `--long` as a legacy alias: OPEN, see xref:provisional.adoc#legacy-double-dash[Provisional decisions].
 
 == Changed-since markers (NS-8)
 

@@ -54,7 +54,8 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 * A name that starts with one letter and a hyphen (`-d-lang`, `-f-stop`) is illegal, and a token mixing a group with a long word (`-x-dry-run`) is a usage error (CLI Dispatch CD-8, exit 2). Spell such names `-dlang`, `-fstop`.
 * A lone `-` is an operand (stdin/stdout) and stays legal.
 * `+` free flags (NS-7) are unchanged.
-* `--long` as a legacy alias: OPEN, see xref:provisional.adoc#legacy-double-dash[Provisional decisions].
+* `--long` is a transitional legacy alias and will be removed (decided). Frameworks MUST warn at build time for declared `--` spellings and at run time (CD-13 format) for typed `--` forms. See xref:provisional.adoc#legacy-double-dash[Design decisions].
+* Repeated `-` (`--x`, `---x`) is reserved; its meaning is OPEN, see xref:provisional.adoc#repeated-dash[Design decisions].
 
 == Changed-since markers (NS-8)
 

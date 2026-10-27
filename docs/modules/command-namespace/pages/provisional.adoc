@@ -40,9 +40,14 @@ Rows marked *PROVISIONAL* can change before v1. Rows marked *Decided* are settle
 |Long-standing convention; it is not an option.
 
 |[[legacy-double-dash]]`--long` as a legacy alias of `-long`
-|Recommended: accepted as a *deprecated* legacy alias during migration (warn per CD-13), removable in a later major version, never shown in docs, help or examples. The bare end-of-options marker `--` is a separate question.
-|*OPEN* (for Ryan; PROVISIONAL recommendation)
-|Existing scripts and muscle memory use GNU `--`. Accepting it while warning lets them migrate without breaking; keeping it out of docs stops new uses.
+|Transitional legacy alias; it WILL be removed. Never shown in docs, help or examples. Frameworks and libraries (prohelp, arsd.cli wrappers) MUST warn at build time when a tool declares a `--` spelling and at run time (CD-13 format, stderr) when a user types one, naming the single-dash replacement.
+|Decided
+|Repeated dashes (`--`, `---`) are reserved for a future meaning (next row), so the alias cannot stay. The warnings let existing scripts migrate before it goes.
+
+|[[repeated-dash]]Meaning of repeated `-` (`--x`, `---x`)
+|Reserved. Candidates: scope (pass to subcommands, then session/global); config persistence (run, project, user); a danger-confirmation gate; or leave it reserved.
+|*OPEN* (for Ryan)
+|Repeated `+` already means levels (NS-7), so intensity for repeated `-` would duplicate it. The bare end-of-options marker `--` (nothing after the dashes) is a separate undecided question; it does not conflict with reserving `--x`/`---x`, but would have to be decided together with any candidate that gives a bare repeated dash its own meaning.
 
 |Manifest format
 |JSON5 (`*.manifest.json5`), `manifest: 0`, validated by JSON Schema after parsing

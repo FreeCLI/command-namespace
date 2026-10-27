@@ -1,0 +1,55 @@
+= Shell companions (OPTIONAL, PROVISIONAL)
+
+An optional helper for interactive *zsh* and *bash* that understands OSO command syntax (NS-15) for any OSO tool.
+It is not a shell and not a companion to any "oso shell": it plugs into the shell you already use.
+Tools never depend on it; the baseline remains library-generated completions (`<tool> completions zsh|bash|fish|pwsh`).
+
+== Layout
+
+* `bin/shell-companion` — Python core (`rewrite`, `lint`, `complete`, `hint`, `spec`).
+* `shell/shell-companion.zsh`, `shell/shell-companion.bash` — shell glue.
+* `test/demo` (fake OSO tool), `test/run_tests.py` (pty tests, needs `pexpect`).
+
+== What it adds
+
+[cols="2,2,2"]
+|===
+|Feature |zsh |bash
+
+|Rewrite trailing `!` on NS-15 option words to `~` on Enter |`accept-line` widget |`bind -x` + Enter macro
+|Tab completion (commands, options per depth, children after parent, intensity levels, enum/path operands) |`compdef`, with descriptions |`complete -F`
+|Illegal-token highlighting |live red underline; Alt-e explains |warnings on Enter; Alt-e shows now
+|Intensity hints |live under the line |Alt-h
+|===
+
+== Loading
+
+[source,sh]
+----
+source tools/shell-companions/shell/shell-companion.zsh   # or shell-companion.bash
+oso_register demo     # once per OSO tool
+----
+
+Override the core path with `SHELL_COMPANION=/path/to/bin/shell-companion`.
+Disable features with `OSO_REWRITE=0`, `OSO_HIGHLIGHT=0`, `OSO_HINTS=0`.
+
+== Spec
+
+The companion runs `<tool> -help -json` (CH-23) and reads the provisional CH-25/CH-26 fields:
+`commands[]` (`{name, summary, options[], operands[]}`), `global_options[]`; each option is
+`{name, aliases[], summary, levels[], operand{name,type,values}, children[]}` where `levels[i]` is the meaning with i+1 suffixes
+and `children` are options one dash deeper (Candidate B). `type` is `path|file|dir|string|int|enum`.
+
+Specs are cached in `$XDG_CACHE_HOME/shell-companions/` (default `~/.cache/shell-companions/`), keyed by the binary's real path, mtime and size; non-OSO binaries are negatively cached.
+
+== Limits
+
+* *bash cannot colour part of the line as you type*: lint runs on Enter or Alt-e; hints on Alt-h. The command still runs after a warning.
+* Rewriting happens before history expansion, so `-force!` reaches the tool as `-force~`.
+* A `!` inside *double quotes* is still history-expanded by the shell; the companion never edits quoted text. In zsh, `!"` drops the `!` and leaves an unbalanced quote (`dquote>` prompt) — that is zsh behaviour.
+* zsh needs `setopt interactivecomments` for `# comment` to be a comment; otherwise `!!` after `#` is a history reference.
+* zsh runs the Python core once per keystroke (typeahead skipped, results memoized).
+
+== Tests
+
+`python3 test/run_tests.py` — starts fresh bash and zsh in a pty per case against `test/demo`. Verified with bash 5.2 and zsh 5.9.

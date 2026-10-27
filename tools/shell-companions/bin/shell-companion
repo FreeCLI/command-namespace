@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""shell-companion: optional shell-side helper for OSO (NS-15) tools. PROVISIONAL.
+
+Subcommands (all read the line from the OSO_LINE env var, cursor from OSO_CURSOR):
+  rewrite          print the line with trailing '!' on NS-15 option words turned into '~'
+  lint             print "start end message" for each illegal NS-15 token
+  complete         print "word<TAB>description" candidates for the word at the cursor
+  hint             print a one-line hint about the option at the cursor
+  spec TOOL        print the cached machine-readable spec of TOOL (fetch with `TOOL -help -json`)
+
+The tool never depends on this program. Everything here is derived from the tool's JSON help.
+"""
+import hashlib, json, os, re, shutil, subprocess, sys
+
+OPT_RE = re.compile(r'^-[a-z0-9]+(?:-[a-z0-9]+)*$')
+SEPS = set(';|&()<>\n')
+BANG = os.environ.get('OSO_BANG', '!')          # suffix this shell should be shown: '!' or '~'
+
+# ---------------------------------------------------------------- tokenizer
+def tokenize(line):
+    """Split a shell line into tokens with offsets. A token is 'plain' when it has no quotes or
+    escapes. Returns (tokens, comment_start). Command separators become {'sep': True} tokens."""
+    toks, i, n = [], 0, len(line)
+    comment = None
+    while i < n:
+        ch = line[i]
+        if ch in ' \t':
+            i += 1; continue
+        if ch in SEPS:
+            j = i
+            while j < n and line[j] in SEPS: j += 1
+            toks.append({'text': line[i:j], 'start': i, 'end': j, 'sep': True, 'plain': False}); i = j; continue
+        if ch == '#':
+            comment = i; break
+        start, plain, q = i, True, ''
+        while i < n:
+            ch = line[i]
+            if q:
+                if ch == '\\' and q == '"' and i + 1 < n: i += 2; continue
+                if ch == q: q = ''
+                i += 1; continue
+            if ch in '\'"': q = ch; plain = False; i += 1; continue
+            if ch == '\\': plain = False; i += 2; continue
+            if ch in ' \t' or ch in SEPS: break
+            i += 1
+        toks.append({'text': line[start:min(i, n)], 'start': start, 'end': min(i, n), 'sep': False, 'plain': plain})
+    return toks, comment
+
+def split_suffix(word):
+    m = re.match(r'^(.*?)([!~]*)$', word)
+    return m.group(1), m.group(2)
+
+# ---------------------------------------------------------------- rewrite
+def rewrite(line):
+    toks, _ = tokenize(line)
+    out, last = [], 0
+    for t in toks:
+        if t['sep'] or not t['plain']: continue
+        base, suf = split_suffix(t['text'])
+        if suf and set(suf) == {'!'} and OPT_RE.match(base):
+            out.append(line[last:t['start']]); out.append(base + '~' * len(suf)); last = t['end']
+    out.append(line[last:])
+    return ''.join(out)
+
+# ---------------------------------------------------------------- spec + cache
+def cache_dir():
+    d = os.path.join(os.environ.get('XDG_CACHE_HOME') or os.path.expanduser('~/.cache'), 'shell-companions')
+    os.makedirs(d, exist_ok=True); return d
+
+def load_spec(tool):
+    path = shutil.which(tool)
+    if not path: return None
+    st = os.stat(path)
+    key = hashlib.sha1(f'{os.path.realpath(path)}|{st.st_mtime_ns}|{st.st_size}'.encode()).hexdigest()[:16]
+    d = cache_dir(); idx = os.path.join(d, f'{tool}.{key}.ref')
+    if os.path.exists(idx):                       # binary seen before: ref names the per-version file
+        f = os.path.join(d, open(idx).read().strip())
+        if os.path.exists(f): return json.load(open(f))
+    neg = os.path.join(d, f'{tool}.{key}.none')
+    if os.path.exists(neg): return None           # not an OSO tool; don't ask again for this binary
+    try:
+        r = subprocess.run([path, '-help', '-json'], capture_output=True, text=True, timeout=3)
+        spec = json.loads(r.stdout)
+        assert isinstance(spec, dict) and 'commands' in spec or 'options' in spec
+    except Exception:
+        open(neg, 'w').close(); return None
+    name = f"{tool}-{spec.get('version', 'unknown')}.json"
+    json.dump(spec, open(os.path.join(d, name), 'w'))
+    open(idx, 'w').write(name)
+    return spec
+
+# ---------------------------------------------------------------- parse a simple command against the spec
+def opt_index(opts):
+    by = {}
+    for o in opts or []:
+        by[o['name']] = o
+        for a in o.get('aliases', []): by[a] = o
+    return by
+
+def analyse(words, spec):
+    """Walk the words of one simple command (after the tool name). Returns (issues, state) where
+    state describes the context at the end: command node, open parent chain, pending operand."""
+    issues, node = [], spec
+    cmds = {c['name']: c for c in spec.get('commands', [])}
+    stack = []            # stack[k] = option open at depth k+1
+    pending = None        # option whose operand is expected next
+    i = 0
+    if words and words[0]['plain'] and words[0]['text'] in cmds:
+        node = cmds[words[0]['text']]; i = 1
+    top = opt_index(node.get('options', []) + spec.get('global_options', []))
+    for w in words[i:]:
+        text = w['text']
+        if pending is not None:
+            pending = None; continue
+        if not w['plain'] or not text.startswith('-') or text == '-':
+            continue
+        base, suf = split_suffix(text)
+        if text == '--': break                                  # end of options
+        depth = len(base) - len(base.lstrip('-'))
+        name = base[depth:]
+        if not name: continue
+        def err(msg): issues.append((w['start'], w['end'], msg))
+        if depth == 1:
+            parts = name.split('-')
+            if len(parts[0]) == 1 and len(parts) > 1:
+                if all(len(p) == 1 for p in parts):            # explicit group -x-v-z
+                    for p in parts:
+                        if p not in top: err(f'unknown switch -{p} in group'); break
+                    stack = []; continue
+                if len(parts) == 2:
+                    err(f"letter-hyphen name '{base}': did you mean -{''.join(parts)} or -{parts[0]} -{parts[1]}")
+                else:
+                    err(f"mixed group '{base}': write -{parts[0]} -{'-'.join(parts[1:])}")
+                stack = []; continue
+            o = top.get(name)
+            if o is None:
+                err(f"unknown option '{base}'" + (" (a long name, not -" + '-'.join(name) + ')' if len(name) > 1 and name.isalpha() and len(name) <= 4 else ''))
+                stack = []; continue
+            stack = [o]
+        else:
+            if depth - 1 > len(stack) or depth < 2:
+                err(f"'{base}' has no parent: a depth-{depth} option needs a depth-{depth-1} option before it"); continue
+            parent = stack[depth - 2]
+            o = opt_index(parent.get('children', [])).get(name)
+            if o is None:
+                err(f"'{base}' is not a child of -{parent['name']}"); continue
+            stack = stack[:depth - 1] + [o]
+        if suf:
+            lv = o.get('levels', [])
+            if len(suf) > len(lv): err(f"-{name} has {len(lv)} intensity level(s), got {len(suf)}")
+        if o.get('operand'): pending = o
+    return issues, {'node': node, 'top': top, 'stack': stack, 'pending': pending}
+
+def commands_in(line):
+    toks, _ = tokenize(line)
+    cur = []
+    for t in toks + [{'sep': True}]:
+        if t['sep']:
+            if cur: yield cur
+            cur = []
+        else:
+            cur.append(t)
+
+def lint(line):
+    res = []
+    for words in commands_in(line):
+        if not words[0]['plain']: continue
+        spec = load_spec(words[0]['text'])
+        if spec: res += analyse(words[1:], spec)[0]
+    return res
+
+# ---------------------------------------------------------------- completion
+def describe(o):
+    return o.get('summary', '')
+
+def complete(line, cursor):
+    line = line[:cursor]
+    words = list(commands_in(line + ('' if line.endswith((' ', '\t')) else '')))
+    words = words[-1] if words and not line.rstrip(' \t').endswith(tuple(SEPS)) else []
+    cur = '' if (not words or line.endswith((' ', '\t'))) else words[-1]['text']
+    done = words if cur == '' else words[:-1]
+    if not done: return []
+    spec = load_spec(done[0]['text'])
+    if not spec: return []
+    issues, st = analyse(done[1:], spec)
+    out = []
+    if st['pending'] is not None:
+        opnd = st['pending']['operand']
+        if opnd.get('type') == 'enum':
+            out = [(v, opnd.get('name', '')) for v in opnd['values']]
+        elif opnd.get('type') in ('path', 'file', 'dir'):
+            return [('__FILES__', '')]
+        return [(w, d) for w, d in out if w.startswith(cur)]
+    cmds = spec.get('commands', [])
+    if len(done) == 1 and cmds:
+        out += [(c['name'], c.get('summary', '')) for c in cmds]
+    if cur == '' or cur.startswith('-'):
+        for o in st['node'].get('options', []) + spec.get('global_options', []):
+            out.append(('-' + o['name'], describe(o)))
+        for k, parent in enumerate(st['stack']):
+            for c in parent.get('children', []):
+                out.append(('-' * (k + 2) + c['name'], f"child of -{parent['name']}: {describe(c)}"))
+        # intensity levels for an exactly typed option
+        base, suf = split_suffix(cur)
+        depth = len(base) - len(base.lstrip('-'))
+        o = None
+        if depth == 1: o = st['top'].get(base[1:])
+        elif depth >= 2 and depth - 2 < len(st['stack']):
+            o = opt_index(st['stack'][depth - 2].get('children', [])).get(base[depth:])
+        if o:
+            for n, meaning in enumerate(o.get('levels', []), 1):
+                out.append((base + BANG * n, meaning))
+        if cur == '':
+            for opnd in st['node'].get('operands', []):
+                if opnd.get('type') == 'enum': out += [(v, opnd.get('name', '')) for v in opnd['values']]
+        cur_cmp = cur.replace('!', BANG) if BANG == '~' else cur
+        return [(w, d) for w, d in out if w.startswith(cur) or w.startswith(cur_cmp)]
+    else:
+        ops = st['node'].get('operands', [])
+        for opnd in ops:
+            if opnd.get('type') == 'enum': out += [(v, opnd.get('name', '')) for v in opnd['values']]
+            elif opnd.get('type') in ('path', 'file', 'dir'): out.append(('__FILES__', ''))
+    return [(w, d) for w, d in out if w.startswith(cur)]
+
+# ---------------------------------------------------------------- hint
+def hint(line, cursor):
+    toks, _ = tokenize(line)
+    tok = None
+    for t in toks:
+        if not t['sep'] and t['start'] <= cursor <= t['end']: tok = t
+    if tok is None or not tok['text'].startswith('-'): return ''
+    head = line[:tok['start']]
+    words = list(commands_in(head))
+    words = words[-1] if words and not head.rstrip(' \t').endswith(tuple(SEPS)) else []
+    if not words: return ''
+    spec = load_spec(words[0]['text'])
+    if not spec: return ''
+    _, st = analyse(words[1:], spec)
+    base, suf = split_suffix(tok['text'])
+    depth = len(base) - len(base.lstrip('-'))
+    if depth == 1: o = st['top'].get(base[1:])
+    elif depth - 2 < len(st['stack']): o = opt_index(st['stack'][depth - 2].get('children', [])).get(base[depth:])
+    else: o = None
+    if not o: return ''
+    lv = o.get('levels', [])
+    parts = [f"{base}: {o.get('summary', '')}"]
+    if lv:
+        n = len(suf)
+        parts += [('>' if i == n else ' ') + base + BANG * i + ': ' + m for i, m in enumerate(lv, 1)]
+    if o.get('children'):
+        parts.append('children: ' + ' '.join('-' * (depth + 1) + c['name'] for c in o['children']))
+    return '\n'.join(parts)
+
+# ---------------------------------------------------------------- main
+def main():
+    a = sys.argv[1:]
+    line = os.environ.get('OSO_LINE', '')
+    cursor = int(os.environ.get('OSO_CURSOR', len(line)))
+    if not a: print(__doc__); return
+    if a[0] == 'rewrite': sys.stdout.write(rewrite(line))
+    elif a[0] == 'lint':
+        for s, e, m in lint(line): print(s, e, m)
+    elif a[0] == 'complete':
+        for w, d in complete(line, cursor): print(f'{w}\t{d}')
+    elif a[0] == 'hint': sys.stdout.write(hint(line, cursor))
+    elif a[0] == 'spec':
+        print(json.dumps(load_spec(a[1]), indent=2))
+    else: sys.exit(2)
+
+if __name__ == '__main__':
+    main()

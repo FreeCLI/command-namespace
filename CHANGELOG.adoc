@@ -2,6 +2,7 @@
 
 == Unreleased
 
+* Contextual `-` options (order matters, `install -npm <pkgname>`) versus free `+` flags stated in the spec and design decisions. `--long` row: deprecated, scheduled for deletion in the next major revision of the standard. Repeated-dash OPEN row: intensity with a danger gate, scope and config reach examples, no `+` duplication claim. New PROPOSED row: conformance marker `+osoA.B.C` in tool release versions.
 * NS-15 update: `--long` is decided as a transitional legacy alias that will be removed, with required build-time and run-time warnings from frameworks. New OPEN row: the future meaning of repeated `-` (`--x`, `---x`), which is reserved.
 * NS-15 option syntax (decided) in the spec: `-word` long options, one-letter short aliases, no implicit bundling (`-xvz` is a long name), explicit groups `-x-v-z`, letter-hyphen names illegal, lone `-` is an operand. Design decisions gain the decided rows and an OPEN row for `--long` as a legacy alias (recommended: deprecated alias during migration). The free-flag row no longer says `-`/`--` stay with each tool.
 * The resolver command is literally `install` (Decided, replaces the `osh-install` fallback). New section on coexisting with install(1): `legacy/install`, PATH guidance, PROVISIONAL passthrough.

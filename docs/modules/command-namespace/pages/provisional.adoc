@@ -12,7 +12,7 @@ Rows marked *PROVISIONAL* can change before v1. Rows marked *Decided* are settle
 |Free-flag sigil
 |`+` (for example `+yes`, `++verbose`)
 |Decided
-|Free flags are unordered and mean the same thing in every command, and `+` says exactly that: you add things together, and the order doesn't matter (`+yes +verbose` = `+verbose +yes`). A tool's own options use the single-dash syntax of NS-15 (next rows). Repeating the sigil (`+`, `++`, `+++`) steps through `levels`.
+|Free flags are unordered and mean the same thing in every command, and `+` says exactly that: you add things together, and the order doesn't matter (`+yes +verbose` = `+verbose +yes`). Contextual flags, whose meaning depends on the verb and whose order matters (`install -npm <pkgname>`), use `-` with the single-dash syntax of NS-15 (next rows). Repeating the sigil (`+`, `++`, `+++`) steps through `levels`.
 
 |Long option syntax
 |`-word` (`-version`, `-dry-run`); short alias is one letter (`-v`), and both MAY name the same option
@@ -40,14 +40,19 @@ Rows marked *PROVISIONAL* can change before v1. Rows marked *Decided* are settle
 |Long-standing convention; it is not an option.
 
 |[[legacy-double-dash]]`--long` as a legacy alias of `-long`
-|Transitional legacy alias; it WILL be removed. Never shown in docs, help or examples. Frameworks and libraries (prohelp, arsd.cli wrappers) MUST warn at build time when a tool declares a `--` spelling and at run time (CD-13 format, stderr) when a user types one, naming the single-dash replacement.
+|Deprecated legacy alias, scheduled for deletion in the next major revision of the standard. Never shown in docs, help or examples. Frameworks and libraries (prohelp, arsd.cli wrappers) MUST warn at build time when a tool declares a `--` spelling and at run time (CD-13 format, stderr) when a user types one, naming the single-dash replacement.
 |Decided
-|Repeated dashes (`--`, `---`) are reserved for a future meaning (next row), so the alias cannot stay. The warnings let existing scripts migrate before it goes.
+|Repeated dashes (`--`, `---`) are reserved for a future meaning (next row), so the alias cannot stay. The warnings let existing scripts migrate before the deletion.
 
 |[[repeated-dash]]Meaning of repeated `-` (`--x`, `---x`)
-|Reserved. Candidates: scope (pass to subcommands, then session/global); config persistence (run, project, user); a danger-confirmation gate; or leave it reserved.
+|Reserved, for contextual options only. Candidates: intensity with a danger-confirmation gate (`install -clean` / `--clean` asks first / `---clean` asks and needs the name retyped; Ryan: "good idea", not final); scope (`vcs -verbose status` for vcs only, `vcs --verbose status` passed to subcommands, `vcs ---verbose status` for the session); config reach (`install -prefer-npm prettier` this run, `--` saved to the project, `---` saved to the user); or leave it reserved. Scope and config reach use the same spellings, so at most one can be chosen.
 |*OPEN* (for Ryan)
-|Repeated `+` already means levels (NS-7), so intensity for repeated `-` would duplicate it. The bare end-of-options marker `--` (nothing after the dashes) is a separate undecided question; it does not conflict with reserving `--x`/`---x`, but would have to be decided together with any candidate that gives a bare repeated dash its own meaning.
+|`+` and its repetitions are for free, non-contextual flags (NS-7); `-` is for contextual flags whose order matters, so a repeated-dash meaning does not overlap with `+` levels. Worked examples: xref:open-shell-org::concept-command-namespace.adoc#reserved-repeated-dash[NS-15]. The bare end-of-options marker `--` (nothing after the dashes) is a separate undecided question; it does not conflict with reserving `--x`/`---x`, but would have to be decided together with any candidate that gives a bare repeated dash its own meaning.
+
+|[[conformance-marker]]Conformance marker in tool release versions
+|SemVer build metadata naming the standard version, for example `ls v2.2.4+oso1.0.0`
+|*PROPOSED*
+|Ryan: tools "may also need to use a compound release name". SemVer ignores build metadata for precedence, so the marker does not change version ordering. Open detail: combining with existing build metadata (`+oso1.0.0.build5` is valid but ambiguous; alternatives are a fixed position or a single identifier such as `+oso-1-0-0`). Described on xref:open-shell-org::certification-about.adoc#conformance-marker[About certification].
 
 |Manifest format
 |JSON5 (`*.manifest.json5`), `manifest: 0`, validated by JSON Schema after parsing

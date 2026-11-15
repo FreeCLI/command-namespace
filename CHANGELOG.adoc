@@ -1,5 +1,9 @@
 = Changelog
 
+== 2026-11-15
+
+* The README contents list now sits under the header inside the expander.
+
 == Unreleased
 
 * Shell companion published at `tools/shell-companions/` (OPTIONAL, PROVISIONAL): renamed from the misleading `oso-shell-companion` (it is for zsh/bash implementing OSO syntax, not for an "oso shell"); core `bin/shell-companion`, glue `shell/shell-companion.zsh|bash` (`oso_register <tool>`), cache `$XDG_CACHE_HOME/shell-companions/`, new `README.adoc`. 36/36 pty tests pass (bash 5.2, zsh 5.9).

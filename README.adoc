@@ -1,5 +1,6 @@
 ifndef::env-github[:icons: font]
-:toc: preamble
+:toc: macro
+:toc-title:
 :toclevels: 2
 :sectanchors:
 
@@ -15,6 +16,15 @@ Hierarchical command namespace: normative spec, JSON Schemas and a D reference r
 link:https://github.com/openshellorg/command-namespace/issues[Report Bug] |
 link:https://github.com/openshellorg/command-namespace/issues[Request Feature] |
 link:https://docs.opensh.org/tools/command-namespace/index.html[Explore the docs]
+
+++++
+<details>
+<summary>Table of Contents</summary>
+++++
+toc::[]
+++++
+</details>
+++++
 
 == About The Project
 

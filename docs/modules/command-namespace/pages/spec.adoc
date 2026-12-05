@@ -62,6 +62,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 * Help-first (DECIDED 2026-10-26, Ryan): the primary mode is shell-level `help <path>` (prohelp), served from help resources tools ship; path tokens are values (`help git commit` names `git/commit`). `<command> help` and `-help` are compatibility paths to the same resource.
 * `--long` is a deprecated legacy alias, scheduled for deletion in the next major revision of the standard (decided). Frameworks MUST warn at build time for declared `--` spellings and at run time (CD-13 format) for typed `--` forms. See xref:provisional.adoc#legacy-double-dash[Design decisions].
 * Repeated `-` (`--x`, `---x`) is reserved for contextual options; its meaning is OPEN, see xref:provisional.adoc#repeated-dash[Design decisions].
+* Intensity suffix (DECIDED: `!` is canonical; 2026-12-05 Ryan reverses the `~` fallback): there is no official `~` stand-in. On shells that mangle `!`, the form is simply not available. Conforming tools MUST NOT accept `~` as intensity. A leftover `-force~` is an unknown option and SHOULD point at the tool's compatibility/incompatibilities help page (CLI Help CH-28). The optional shell companion MUST NOT rewrite `!` to `~`. Details: xref:open-shell-org::concept-command-namespace.adoc#intensity-suffix[NS-15 intensity suffix], xref:provisional.adoc#intensity-suffix[Design decisions].
 
 == Changed-since markers (NS-8)
 

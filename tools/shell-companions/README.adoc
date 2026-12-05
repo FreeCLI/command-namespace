@@ -16,7 +16,7 @@ Tools never depend on it; the baseline remains library-generated completions (`<
 |===
 |Feature |zsh |bash
 
-|Rewrite trailing `!` on NS-15 option words to `~` on Enter |`accept-line` widget |`bind -x` + Enter macro
+|Warn on Enter that trailing `!` on NS-15 option words will be mangled (MUST NOT rewrite `!` to `~`; the prototype still has that rewrite, pending removal, disable with `OSO_REWRITE=0`) |`accept-line` widget |`bind -x` + Enter macro
 |Tab completion (commands, options per depth, children after parent, intensity levels, enum/path operands) |`compdef`, with descriptions |`complete -F`
 |Illegal-token highlighting |live red underline; Alt-e explains |warnings on Enter; Alt-e shows now
 |Intensity hints |live under the line |Alt-h
@@ -45,7 +45,7 @@ Specs are cached in `$XDG_CACHE_HOME/shell-companions/` (default `~/.cache/shell
 == Limits
 
 * *bash cannot colour part of the line as you type*: lint runs on Enter or Alt-e; hints on Alt-h. The command still runs after a warning.
-* Rewriting happens before history expansion, so `-force!` reaches the tool as `-force~`.
+* As of 2026-12-05 the official rule is that there is no `~` fallback and the companion MUST NOT rewrite `!` to `~`. The prototype still contains that rewrite (disable it with `OSO_REWRITE=0`); removing it is pending. Do not treat the rewrite as a supported facility.
 * A `!` inside *double quotes* is still history-expanded by the shell; the companion never edits quoted text. In zsh, `!"` drops the `!` and leaves an unbalanced quote (`dquote>` prompt) — that is zsh behaviour.
 * zsh needs `setopt interactivecomments` for `# comment` to be a comment; otherwise `!!` after `#` is a history reference.
 * zsh runs the Python core once per keystroke (typeahead skipped, results memoized).

@@ -1,20 +1,21 @@
 # shell-companion.zsh - OPTIONAL shell companion (OSO syntax) for interactive zsh. PROVISIONAL.
 # source /path/to/shell-companions/shell/shell-companion.zsh
-# Features: Enter rewrites trailing '!' on NS-15 option words to '~'; Tab completion from
-# `<tool> -help -json`; live underline of illegal NS-15 tokens; inline intensity hints.
-# Settings: OSO_REWRITE=0 / OSO_HIGHLIGHT=0 / OSO_HINTS=0 turn a feature off.
+# Features: when banghist is on, Enter warns that a trailing '!' on an NS-15 option word is not
+# usable here and points at the tool's compatibility page (CH-28). Never rewrites '!' to '~'.
+# Tab completion from `<tool> -help -json`; live underline of illegal NS-15 tokens; level hints.
+# '!' levels are offered only when banghist is off (unsetopt BANG_HIST).
+# Settings: OSO_HIGHLIGHT=0 / OSO_HINTS=0 turn a feature off.
 typeset -g SHELL_COMPANION=${SHELL_COMPANION:-${${(%):-%x}:A:h:h}/bin/shell-companion}
 typeset -g OSO_HL_STYLE=${OSO_HL_STYLE:-fg=red,underline}
 typeset -g _oso_last_buf=
 typeset -gA _oso_tools
 
-_oso_bang() { [[ -o banghist ]] && print -r -- '~' || print -r -- '!' }
+_oso_hist_expand() { [[ -o banghist ]] && print -r -- 1 || print -r -- 0 }
 
-# --- 1. rewrite on Enter ---------------------------------------------------
+# --- 1. warn on Enter (no rewrite) -----------------------------------------
 _oso_accept_line() {
-  if [[ ${OSO_REWRITE:-1} != 0 && $BUFFER == *'!'* ]]; then
-    local new
-    new=$(OSO_LINE=$BUFFER "$SHELL_COMPANION" rewrite) && BUFFER=$new
+  if [[ -o banghist && $BUFFER == *'!'* ]]; then
+    OSO_LINE=$BUFFER OSO_HISTEXPAND=1 "$SHELL_COMPANION" warn >&2
   fi
   POSTDISPLAY=
   zle .accept-line
@@ -23,16 +24,18 @@ zle -N accept-line _oso_accept_line
 
 # --- 2. completion ---------------------------------------------------------
 _oso_complete() {
-  local line=$PREFIX cur=$PREFIX
+  local line=$PREFIX cur=$PREFIX hexp
   line="${(j: :)words[1,CURRENT-1]} $PREFIX"
+  hexp=$(_oso_hist_expand)
   local -a lines w d; local l
-  lines=("${(@f)$(OSO_LINE=$line OSO_BANG=$(_oso_bang) "$SHELL_COMPANION" complete)}")
+  lines=("${(@f)$(OSO_LINE=$line OSO_HISTEXPAND=$hexp "$SHELL_COMPANION" complete)}")
   for l in $lines; do
     [[ -z $l ]] && continue
     if [[ $l == __FILES__* ]]; then _files; continue; fi
     w+=("${l%%$'\t'*}"); d+=("${l%%$'\t'*}  -- ${l#*$'\t'}")
   done
-  (( $#w )) && compadd -Q -l -d d -a w
+  # -U keeps matches that contain '!', which the matcher otherwise drops.
+  (( $#w )) && compadd -Q -U -l -d d -a w
 }
 oso_register() { local t; for t in "$@"; do compdef _oso_complete $t; _oso_tools[$t]=1; done }
 
@@ -51,7 +54,7 @@ _oso_pre_redraw() {
     done
   fi
   if [[ ${OSO_HINTS:-1} != 0 ]]; then
-    local h; h=$(OSO_LINE=$BUFFER OSO_CURSOR=$CURSOR OSO_BANG=$(_oso_bang) "$SHELL_COMPANION" hint)
+    local h; h=$(OSO_LINE=$BUFFER OSO_CURSOR=$CURSOR OSO_HISTEXPAND=$(_oso_hist_expand) "$SHELL_COMPANION" hint)
     POSTDISPLAY=${h:+$'\n'$h}
   fi
 }

@@ -2,11 +2,15 @@
 """shell-companion: optional shell-side helper for OSO (NS-15) tools. PROVISIONAL.
 
 Subcommands (all read the line from the OSO_LINE env var, cursor from OSO_CURSOR):
-  rewrite          print the line with trailing '!' on NS-15 option words turned into '~'
+  warn             print a line for each plain option word whose '!' suffix this shell will not pass through
   lint             print "start end message" for each illegal NS-15 token
   complete         print "word<TAB>description" candidates for the word at the cursor
-  hint             print a one-line hint about the option at the cursor
+  hint             print a hint about the option at the cursor
   spec TOOL        print the cached machine-readable spec of TOOL (fetch with `TOOL -help -json`)
+
+There is no rewrite. '!' is never turned into '~'. OSO_HISTEXPAND=0 means this shell
+passes '!' through; anything else (including unset) means it expands '!' and '!'
+levels must not be offered.
 
 The tool never depends on this program. Everything here is derived from the tool's JSON help.
 """
@@ -14,7 +18,14 @@ import hashlib, json, os, re, shutil, subprocess, sys
 
 OPT_RE = re.compile(r'^-[a-z0-9]+(?:-[a-z0-9]+)*$')
 SEPS = set(';|&()<>\n')
-BANG = os.environ.get('OSO_BANG', '!')          # suffix this shell should be shown: '!' or '~'
+
+def history_expands():
+    """True when this shell expands '!'. The glue sets OSO_HISTEXPAND to 0 or 1.
+    Unset means yes: the companion targets interactive bash and zsh."""
+    v = os.environ.get('OSO_HISTEXPAND')
+    if v is None:
+        return True
+    return v.strip().lower() not in ('0', 'false', 'no', 'off')
 
 # ---------------------------------------------------------------- tokenizer
 def tokenize(line):
@@ -47,20 +58,49 @@ def tokenize(line):
     return toks, comment
 
 def split_suffix(word):
-    m = re.match(r'^(.*?)([!~]*)$', word)
+    """Split a trailing '!' intensity suffix. '~' is not a suffix and is not intensity."""
+    m = re.match(r'^(.*?)(!*)$', word)
     return m.group(1), m.group(2)
 
-# ---------------------------------------------------------------- rewrite
-def rewrite(line):
+def level_lines(base, levels, suf):
+    """Hint lines for an option that declares levels.
+
+    '!' suffixes are shown only when this shell will pass them through.
+    The level value (`-clean 2`, `-clean high`) is the decided form. Which '!'
+    count maps onto which number or word is not decided, so the numbered lines
+    follow the order of the tool's levels array and say so.
+    """
+    lines = []
+    if not history_expands():
+        n = len(suf)
+        for i, meaning in enumerate(levels, 1):
+            mark = '>' if i == n else ' '
+            lines.append(f"{mark}{base}{'!' * i}: {meaning}")
+    lines.append(f"level value: {base} 2, {base} high; '!' count mapping is not decided")
+    for i, meaning in enumerate(levels, 1):
+        lines.append(f"{base} {i}: {meaning}")
+    if history_expands():
+        lines.append("'!' levels are not offered in this shell (history expansion). See this tool's compatibility page (CH-28).")
+    return lines
+
+def warn(line):
+    """Enter-time warnings. Quoted text, comments and real history references are skipped.
+    A word is warned only when it is a plain NS-15 option word with a '!' suffix."""
+    if not history_expands():
+        return []
     toks, _ = tokenize(line)
-    out, last = [], 0
+    msgs = []
     for t in toks:
-        if t['sep'] or not t['plain']: continue
+        if t['sep'] or not t['plain']:
+            continue
         base, suf = split_suffix(t['text'])
-        if suf and set(suf) == {'!'} and OPT_RE.match(base):
-            out.append(line[last:t['start']]); out.append(base + '~' * len(suf)); last = t['end']
-    out.append(line[last:])
-    return ''.join(out)
+        if not suf or not OPT_RE.match(base):
+            continue
+        msgs.append(
+            "oso: %s: '!' is not usable in this shell (history expansion). "
+            "See this tool's compatibility page (CH-28). Level value: %s 2 or %s high."
+            % (t['text'], base, base))
+    return msgs
 
 # ---------------------------------------------------------------- spec + cache
 def cache_dir():
@@ -207,14 +247,13 @@ def complete(line, cursor):
         if depth == 1: o = st['top'].get(base[1:])
         elif depth >= 2 and depth - 2 < len(st['stack']):
             o = opt_index(st['stack'][depth - 2].get('children', [])).get(base[depth:])
-        if o:
+        if o and not history_expands():
             for n, meaning in enumerate(o.get('levels', []), 1):
-                out.append((base + BANG * n, meaning))
+                out.append((base + '!' * n, meaning))
         if cur == '':
             for opnd in st['node'].get('operands', []):
                 if opnd.get('type') == 'enum': out += [(v, opnd.get('name', '')) for v in opnd['values']]
-        cur_cmp = cur.replace('!', BANG) if BANG == '~' else cur
-        return [(w, d) for w, d in out if w.startswith(cur) or w.startswith(cur_cmp)]
+        return [(w, d) for w, d in out if w.startswith(cur)]
     else:
         ops = st['node'].get('operands', [])
         for opnd in ops:
@@ -245,8 +284,7 @@ def hint(line, cursor):
     lv = o.get('levels', [])
     parts = [f"{base}: {o.get('summary', '')}"]
     if lv:
-        n = len(suf)
-        parts += [('>' if i == n else ' ') + base + BANG * i + ': ' + m for i, m in enumerate(lv, 1)]
+        parts += level_lines(base, lv, suf)
     if o.get('children'):
         parts.append('children: ' + ' '.join('-' * (depth + 1) + c['name'] for c in o['children']))
     return '\n'.join(parts)
@@ -257,7 +295,8 @@ def main():
     line = os.environ.get('OSO_LINE', '')
     cursor = int(os.environ.get('OSO_CURSOR', len(line)))
     if not a: print(__doc__); return
-    if a[0] == 'rewrite': sys.stdout.write(rewrite(line))
+    if a[0] == 'warn':
+        for m in warn(line): print(m)
     elif a[0] == 'lint':
         for s, e, m in lint(line): print(s, e, m)
     elif a[0] == 'complete':

@@ -33,7 +33,5 @@ SPEC = {
 a = sys.argv[1:]
 if a[:2] == ["-help", "-json"]:
     print(json.dumps(SPEC)); sys.exit(0)
-for w in a:
-    if w.startswith("-") and w.endswith("~"):
-        print("notice: '%s' used the fallback suffix '~' for '!'. Your shell expands '!' and is not OSO certified." % w, file=sys.stderr)
+# '~' is not intensity and is not announced. A trailing '~' is just another argument.
 print("ARGV", a)

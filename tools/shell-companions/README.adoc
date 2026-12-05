@@ -6,7 +6,7 @@ Tools never depend on it; the baseline remains library-generated completions (`<
 
 == Layout
 
-* `bin/shell-companion` — Python core (`rewrite`, `lint`, `complete`, `hint`, `spec`).
+* `bin/shell-companion` — Python core (`warn`, `lint`, `complete`, `hint`, `spec`).
 * `shell/shell-companion.zsh`, `shell/shell-companion.bash` — shell glue.
 * `test/demo` (fake OSO tool), `test/run_tests.py` (pty tests, needs `pexpect`).
 
@@ -16,10 +16,18 @@ Tools never depend on it; the baseline remains library-generated completions (`<
 |===
 |Feature |zsh |bash
 
-|Warn on Enter that trailing `!` on NS-15 option words will be mangled (MUST NOT rewrite `!` to `~`; the prototype still has that rewrite, pending removal, disable with `OSO_REWRITE=0`) |`accept-line` widget |`bind -x` + Enter macro
-|Tab completion (commands, options per depth, children after parent, intensity levels, enum/path operands) |`compdef`, with descriptions |`complete -F`
-|Illegal-token highlighting |live red underline; Alt-e explains |warnings on Enter; Alt-e shows now
-|Intensity hints |live under the line |Alt-h
+|When history expansion is on, warn on Enter that a trailing `!` on an NS-15 option word is not usable in this shell, and point at the tool's compatibility page (CH-28). The companion does not rewrite `!` to `~`. Quoted text, comments and real history references (`!!`, `!$`) are left alone.
+|`accept-line` widget
+|`bind -x` + Enter macro
+|Tab completion (commands, options per depth, children after parent, enum/path operands). Intensity levels are offered as `!` only when history expansion is off, never as `~`.
+|`compdef`, with descriptions
+|`complete -F`
+|Illegal-token highlighting
+|live red underline; Alt-e explains
+|warnings on Enter; Alt-e shows now
+|Level hints. Where a hint shows how to write a level, it uses the level value (`-clean 2`, `-clean high`). Which `!` count maps onto which value is not decided. In a shell that expands `!`, the hint does not offer `!` levels and points at CH-28 instead.
+|live under the line
+|Alt-h
 |===
 
 == Loading
@@ -31,25 +39,29 @@ oso_register demo     # once per OSO tool
 ----
 
 Override the core path with `SHELL_COMPANION=/path/to/bin/shell-companion`.
-Disable features with `OSO_REWRITE=0`, `OSO_HIGHLIGHT=0`, `OSO_HINTS=0`.
+Disable highlighting or hints with `OSO_HIGHLIGHT=0` or `OSO_HINTS=0`.
 
 == Spec
 
 The companion runs `<tool> -help -json` (CH-23) and reads the provisional CH-25/CH-26 fields:
 `commands[]` (`{name, summary, options[], operands[]}`), `global_options[]`; each option is
-`{name, aliases[], summary, levels[], operand{name,type,values}, children[]}` where `levels[i]` is the meaning with i+1 suffixes
+`{name, aliases[], summary, levels[], operand{name,type,values}, children[]}` where `levels[i]` is the meaning with i+1 `!` suffixes
 and `children` are options one dash deeper (Candidate B). `type` is `path|file|dir|string|int|enum`.
+
+The glue passes `OSO_HISTEXPAND=1` when the shell expands `!` (`histexpand` / `banghist`) and `OSO_HISTEXPAND=0` when it does not.
+There is no `OSO_BANG` display swap and no `~` candidate.
 
 Specs are cached in `$XDG_CACHE_HOME/shell-companions/` (default `~/.cache/shell-companions/`), keyed by the binary's real path, mtime and size; non-OSO binaries are negatively cached.
 
 == Limits
 
 * *bash cannot colour part of the line as you type*: lint runs on Enter or Alt-e; hints on Alt-h. The command still runs after a warning.
-* As of 2026-12-05 the official rule is that there is no `~` fallback and the companion MUST NOT rewrite `!` to `~`. The prototype still contains that rewrite (disable it with `OSO_REWRITE=0`); removing it is pending. Do not treat the rewrite as a supported facility.
-* A `!` inside *double quotes* is still history-expanded by the shell; the companion never edits quoted text. In zsh, `!"` drops the `!` and leaves an unbalanced quote (`dquote>` prompt) — that is zsh behaviour.
+* There is no `~` fallback (DECIDED 2026-12-05). The companion does not rewrite `!` to `~`, and `test/demo` does not treat a trailing `~` as intensity.
+* In interactive bash and zsh with history expansion on (the default), `!` levels are not offered. The hint shows the level value (`-clean 2`, `-clean high`). Which `!` count maps to which number or word is open.
+* A `!` inside *double quotes* is still history-expanded by the shell in the cases the shell defines; the companion never edits quoted text. In zsh, `!"` drops the `!` and leaves an unbalanced quote (`dquote>` prompt) — that is zsh behaviour.
 * zsh needs `setopt interactivecomments` for `# comment` to be a comment; otherwise `!!` after `#` is a history reference.
 * zsh runs the Python core once per keystroke (typeahead skipped, results memoized).
 
 == Tests
 
-`python3 test/run_tests.py` — starts fresh bash and zsh in a pty per case against `test/demo`. Verified with bash 5.2 and zsh 5.9.
+`python3 test/run_tests.py` — starts a fresh bash and zsh in a pty per case against `test/demo`. A shell that is not on `PATH` is skipped and named in the output. Needs `pexpect`. 42 cases passed on bash 5.3 and zsh 5.9.

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://opensh.org/schema/command-namespace/v0/input-signature.schema.json",
+  "$id": "https://freecli.org/schema/command-namespace/v0/input-signature.schema.json",
   "title": "Input signature",
   "description": "Which ambient context a command will request (NS-9, NS-10). Declarations, not enforcement. PROVISIONAL v0.",
   "type": "object",

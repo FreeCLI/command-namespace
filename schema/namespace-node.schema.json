@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://opensh.org/schema/command-namespace/v0/namespace-node.schema.json",
+  "$id": "https://freecli.org/schema/command-namespace/v0/namespace-node.schema.json",
   "title": "Namespace node",
   "description": "One node of the command namespace (NS-1). PROVISIONAL v0.",
   "type": "object",

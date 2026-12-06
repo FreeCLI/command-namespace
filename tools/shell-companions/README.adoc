@@ -1,14 +1,14 @@
 = Shell companions (OPTIONAL, PROVISIONAL)
 
-An optional helper for interactive *zsh* and *bash* that understands OSO command syntax (NS-15) for any OSO tool.
-It is not a shell and not a companion to any "oso shell": it plugs into the shell you already use.
+An optional helper for interactive *zsh* and *bash* that understands FreeCLI command syntax (NS-15) for any conforming tool.
+It is not a shell and not a companion to Plus Shell (`plush`): it plugs into the shell you already use.
 Tools never depend on it; the baseline remains library-generated completions (`<tool> completions zsh|bash|fish|pwsh`).
 
 == Layout
 
 * `bin/shell-companion` — Python core (`warn`, `lint`, `complete`, `hint`, `spec`).
 * `shell/shell-companion.zsh`, `shell/shell-companion.bash` — shell glue.
-* `test/demo` (fake OSO tool), `test/run_tests.py` (pty tests, needs `pexpect`).
+* `test/demo` (fake FreeCLI test tool), `test/run_tests.py` (pty tests, needs `pexpect`).
 
 == What it adds
 
@@ -35,7 +35,7 @@ Tools never depend on it; the baseline remains library-generated completions (`<
 [source,sh]
 ----
 source tools/shell-companions/shell/shell-companion.zsh   # or shell-companion.bash
-oso_register demo     # once per OSO tool
+oso_register demo     # once per FreeCLI-conforming tool (function name unchanged)
 ----
 
 Override the core path with `SHELL_COMPANION=/path/to/bin/shell-companion`.
@@ -51,7 +51,7 @@ and `children` are options one dash deeper (Candidate B). `type` is `path|file|d
 The glue passes `OSO_HISTEXPAND=1` when the shell expands `!` (`histexpand` / `banghist`) and `OSO_HISTEXPAND=0` when it does not.
 There is no `OSO_BANG` display swap and no `~` candidate.
 
-Specs are cached in `$XDG_CACHE_HOME/shell-companions/` (default `~/.cache/shell-companions/`), keyed by the binary's real path, mtime and size; non-OSO binaries are negatively cached.
+Specs are cached in `$XDG_CACHE_HOME/shell-companions/` (default `~/.cache/shell-companions/`), keyed by the binary's real path, mtime and size; non-conforming binaries are negatively cached.
 
 == Limits
 

@@ -1,5 +1,9 @@
 = Changelog
 
+== 2026-12-05
+
+* Renamed for FreeCLI: OpenShellOrg is now FreeCLI (freecli.org) and open-shell is now Plus Shell (`plush`); links point to github.com/FreeCLI and docs.freecli.org.
+
 == 2026-11-15
 
 * The README contents list now sits under the header inside the expander.

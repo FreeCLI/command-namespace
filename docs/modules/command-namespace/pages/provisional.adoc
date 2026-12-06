@@ -42,52 +42,52 @@ Rows marked *PROVISIONAL* can change before v1. Rows marked *Decided* are settle
 |[[legacy-double-dash]]`--long` as a legacy alias of `-long`
 |Deprecated legacy alias, scheduled for deletion in the next major revision of the standard. Never shown in docs, help or examples. Frameworks and libraries (prohelp, arsd.cli wrappers) MUST warn at build time when a tool declares a `--` spelling and at run time (CD-13 format, stderr) when a user types one, naming the single-dash replacement.
 |Decided
-|Repeated dashes (`--`, `---`) are reserved for a future meaning (next row), so the alias cannot stay. The warnings let existing scripts migrate before the deletion. In open-shell native syntax the `--` prefix is retired altogether (DECIDED 2026-12-05, Ryan), so this row is the legacy-shell rule.
+|Repeated dashes (`--`, `---`) are reserved for a future meaning (next row), so the alias cannot stay. The warnings let existing scripts migrate before the deletion. In Plus Shell (`plush`) native syntax the `--` prefix is retired altogether (DECIDED 2026-12-05, Ryan), so this row is the legacy-shell rule.
 
 |[[repeated-dash]]Meaning of repeated `-` (`--x`, `---x`)
 |Reserved, for contextual options only. Candidate A, intensity: more dashes mean more of the option, and the user infers what that means per option; the danger gate (`install -clean` / `--clean` asks first / `---clean` asks and needs the name retyped), scope (`vcs --verbose status` passed to subcommands) and config reach (`install --prefer-npm prettier` saved to the project) are instances of it. Candidate B, hierarchy depth (Ryan's favoured direction, not decided): `encode -codec x264 --crf 23 --preset slow -output out.mkv`, where `--crf` and `--preset` are children of `-codec` and `-output` breaks back out; intensity then moves to the `!` suffix (next row). Open under B: what `---` means (grandchild?), a child with no parent (likely a CD-8 usage error), and `--word` after a parent versus the `--long` legacy alias (proposed: no children while a tool declares any legacy `--` spelling). Or leave it reserved.
-|*OPEN* (for Ryan) on the legacy path; retired in open-shell native syntax (DECIDED 2026-12-05)
-|`+` and its repetitions are for free, non-contextual flags (NS-7); `-` is for contextual flags whose order matters, so a repeated-dash meaning does not overlap with `+` levels. Worked examples: xref:open-shell-org::concept-command-namespace.adoc#reserved-repeated-dash[NS-15]. The bare end-of-options marker `--` (nothing after the dashes) is a separate undecided question; it does not conflict with reserving `--x`/`---x`, but would have to be decided together with any candidate that gives a bare repeated dash its own meaning.
+|*OPEN* (for Ryan) on the legacy path; retired in Plus Shell (`plush`) native syntax (DECIDED 2026-12-05)
+|`+` and its repetitions are for free, non-contextual flags (NS-7); `-` is for contextual flags whose order matters, so a repeated-dash meaning does not overlap with `+` levels. Worked examples: xref:freecli::concept-command-namespace.adoc#reserved-repeated-dash[NS-15]. The bare end-of-options marker `--` (nothing after the dashes) is a separate undecided question; it does not conflict with reserving `--x`/`---x`, but would have to be decided together with any candidate that gives a bare repeated dash its own meaning.
 
 |[[intensity-level]]Intensity is a level value
 |`-clean 2`, `-verbose 0`: the switch's own typed value, schema type `level` (`0` to `9` plus `low`, `med`, `high`; `0` means disabled for anything that normally starts at 1). A `level` switch takes 0 or 1 value, and the next token is its value only if it is in the declared enum. Replaces repeated-switch, dash-count and `!` suffix intensity.
 |Decided (2026-12-05, Ryan, relayed by D Lang)
-|Resolves the tension with fixed arity: the enum, not position, decides. It needs no special character, so it works in every shell. Open: how `-clean!!` maps onto a level, the numeric value of the words, and whether `-clean/level 2` also stays. Details: xref:open-shell-org::concept-command-namespace.adoc#intensity-level[NS-15 intensity level].
+|Resolves the tension with fixed arity: the enum, not position, decides. It needs no special character, so it works in every shell. Open: how `-clean!!` maps onto a level, the numeric value of the words, and whether `-clean/level 2` also stays. Details: xref:freecli::concept-command-namespace.adoc#intensity-level[NS-15 intensity level].
 
 |[[namespace-separator]]Namespace separator for the legacy form of records and nesting
 |`/`: `-video/codec x264`, `git/commit`, `help/i`, `-help/i`. Dotted names are not used. The first segment has at least two letters; a token that starts with `/` is a path.
 |Decided (2026-12-05, Ryan: "works well for us")
-|PowerShell 5.1 and 7.7 split `-video.codec` into `-video` and `.codec`. Git Bash and MSYS2 rewrite one-letter forms (`-h/i` arrives as `-hI:/`) but not `-help/i` or `-video/codec`. Details: xref:open-shell-org::concept-command-namespace.adoc#namespace-separator[NS-15 namespace separator].
+|PowerShell 5.1 and 7.7 split `-video.codec` into `-video` and `.codec`. Git Bash and MSYS2 rewrite one-letter forms (`-h/i` arrives as `-hI:/`) but not `-help/i` or `-video/codec`. Details: xref:freecli::concept-command-namespace.adoc#namespace-separator[NS-15 namespace separator].
 
-|[[double-dash-retired]]`--` prefix in open-shell native syntax
+|[[double-dash-retired]]`--` prefix in Plus Shell native syntax
 |Retired: no `--long`, no `--x` / `---x`, and no bare `--` end-of-options marker.
 |Decided (2026-12-05, Ryan)
-|Scope comes from the schema and from position. Legacy shells keep the deprecated `--long` warnings (row above). Details: xref:open-shell-org::concept-command-namespace.adoc#double-dash-retired[NS-15].
+|Scope comes from the schema and from position. Legacy shells keep the deprecated `--long` warnings (row above). Details: xref:freecli::concept-command-namespace.adoc#double-dash-retired[NS-15].
 
 |[[help-modes]]Help modes
 |`help/i`, `help/interact`, `help/interactive`, `help/pane`, `help/json`, `help/text` and the `-help/...` forms; no prefix matching; one mode per invocation; an unknown mode is a usage error. The `?:` form is deprecated for one release.
 |Decided (spellings, 2026-12-05); recognition rules PROPOSED; dropping the `?` trigger is only a leaning
-|CLI Help CH-27: xref:open-shell-org::standard-cli-help.adoc#ch-27[CH-27].
+|CLI Help CH-27: xref:freecli::standard-cli-help.adoc#ch-27[CH-27].
 
 |[[lang-switch]]`-lang <code>` output-language switch
 |A reserved switch name with a space-separated value (CLI Help CH-29). Tools MUST NOT give `-lang` another meaning. Whether it is global or help-only is OPEN.
 |Switch Decided (2026-12-05); scope *OPEN* (for Ryan)
-|Code forms: BCP 47, `en_us`, hyphenless. Details: xref:open-shell-org::standard-cli-help.adoc#ch-29[CH-29]. The input-language command is a separate setting: xref:open-shell-org::standard-shell-input-language.adoc[Input language].
+|Code forms: BCP 47, `en_us`, hyphenless. Details: xref:freecli::standard-cli-help.adoc#ch-29[CH-29]. The input-language command is a separate setting: xref:freecli::standard-shell-input-language.adoc[Input language].
 
-|[[intensity-suffix]]Intensity suffix on an option word (optional open-shell shorthand since 2026-12-05)
-|`!` is canonical (`-force!`, `-clean!!`), decided by Ryan. Interactive bash and zsh are NON-CONFORMING unless history expansion is off (`set +H` in `~/.bashrc`, `unsetopt BANG_HIST` in `~/.zshrc`); an OSO installer MAY add those lines. **No `~` fallback (DECIDED 2026-12-05, Ryan; reverses 2026-10-26).** Tools MUST NOT accept `~` as an intensity stand-in. On shells that mangle `!`, the `!` form is simply not available. Docs, instructions and help teach `!` as the official form and teach that unavailability; they do not teach `~`. A leftover `-force~` / `-clean~~` is an unknown option (CD-8) and SHOULD point at the tool's compatibility/incompatibilities help page (xref:open-shell-org::standard-cli-help.adoc#ch-28[CH-28]). Tools do not try to catch mangled `!`; the user just gets bad output (Decided, Ryan: "they should just see bad output"). Shell companion: OPTIONAL and PROVISIONAL, still at `tools/shell-companions/` in this repo. As of 2026-12-05 it MUST NOT rewrite `!` to `~` (that rewrite has been removed). When history expansion is on it does not offer `!` levels; it warns that `!` is not usable in that shell and points at CH-28. A hint that shows a level uses the level value (`-clean 2`, `-clean high`); the mapping from a `!` count onto that value is not decided. It also completes from JSON help, highlights illegal tokens and shows intensity hints. Details: xref:open-shell-org::concept-command-namespace.adoc#intensity-suffix[NS-15 intensity suffix] and xref:open-shell-org::concept-command-namespace.adoc#shell-companion[shell companion]. Library-generated completions stay the baseline (xref:open-shell-org::standard-cli-help.adoc#ch-26[CH-26]). The JSON fields it reads are xref:open-shell-org::standard-cli-help.adoc#ch-25[CH-25] (PROVISIONAL).
-|`!` canonical; `~` fallback *reversed* 2026-12-05 (Ryan); *superseded as the intensity mechanism* by the level value (row above), kept only as an optional open-shell shorthand
-|Tested unquoted in bash, zsh (both interactive and not), fish, PowerShell 7, Windows PowerShell 5.1 and cmd.exe: `~` reached the program unchanged everywhere; `^` is stripped by cmd and is a zsh extendedglob operator; `*` errors in zsh and fish; `.` and `:` break PowerShell; `#` is a zsh extendedglob operator; `+` is already the free-flag sigil. Matrix: xref:open-shell-org::concept-command-namespace.adoc#intensity-suffix[NS-15 intensity suffix].
+|[[intensity-suffix]]Intensity suffix on an option word (optional Plus Shell shorthand since 2026-12-05)
+|`!` is canonical (`-force!`, `-clean!!`), decided by Ryan. Interactive bash and zsh are NON-CONFORMING unless history expansion is off (`set +H` in `~/.bashrc`, `unsetopt BANG_HIST` in `~/.zshrc`); a FreeCLI installer MAY add those lines. **No `~` fallback (DECIDED 2026-12-05, Ryan; reverses 2026-10-26).** Tools MUST NOT accept `~` as an intensity stand-in. On shells that mangle `!`, the `!` form is simply not available. Docs, instructions and help teach `!` as the official form and teach that unavailability; they do not teach `~`. A leftover `-force~` / `-clean~~` is an unknown option (CD-8) and SHOULD point at the tool's compatibility/incompatibilities help page (xref:freecli::standard-cli-help.adoc#ch-28[CH-28]). Tools do not try to catch mangled `!`; the user just gets bad output (Decided, Ryan: "they should just see bad output"). Shell companion: OPTIONAL and PROVISIONAL, still at `tools/shell-companions/` in this repo. As of 2026-12-05 it MUST NOT rewrite `!` to `~` (that rewrite has been removed). When history expansion is on it does not offer `!` levels; it warns that `!` is not usable in that shell and points at CH-28. A hint that shows a level uses the level value (`-clean 2`, `-clean high`); the mapping from a `!` count onto that value is not decided. It also completes from JSON help, highlights illegal tokens and shows intensity hints. Details: xref:freecli::concept-command-namespace.adoc#intensity-suffix[NS-15 intensity suffix] and xref:freecli::concept-command-namespace.adoc#shell-companion[shell companion]. Library-generated completions stay the baseline (xref:freecli::standard-cli-help.adoc#ch-26[CH-26]). The JSON fields it reads are xref:freecli::standard-cli-help.adoc#ch-25[CH-25] (PROVISIONAL).
+|`!` canonical; `~` fallback *reversed* 2026-12-05 (Ryan); *superseded as the intensity mechanism* by the level value (row above), kept only as an optional Plus Shell shorthand
+|Tested unquoted in bash, zsh (both interactive and not), fish, PowerShell 7, Windows PowerShell 5.1 and cmd.exe: `~` reached the program unchanged everywhere; `^` is stripped by cmd and is a zsh extendedglob operator; `*` errors in zsh and fish; `.` and `:` break PowerShell; `#` is a zsh extendedglob operator; `+` is already the free-flag sigil. Matrix: xref:freecli::concept-command-namespace.adoc#intensity-suffix[NS-15 intensity suffix].
 
 |[[ipv-4-names]]Long names with later one-letter parts (`-ipv-4`)
 |The NS-15 grammar allows one-letter parts after the first (`-ipv-4`); only the first part decides between group and long name.
 |*OPEN* (for Ryan)
-|Ryan has not decided whether `-ipv-4` style names are allowed. Until then the current grammar stands. Details: xref:open-shell-org::concept-command-namespace.adoc#option-syntax[NS-15].
+|Ryan has not decided whether `-ipv-4` style names are allowed. Until then the current grammar stands. Details: xref:freecli::concept-command-namespace.adoc#option-syntax[NS-15].
 
 |[[conformance-marker]]Conformance marker in tool release versions
-|SemVer build metadata naming the standard version, for example `ls v2.2.4+oso1.0.0`
+|SemVer build metadata naming the standard version, for example `ls v2.2.4+freecli1.0.0`
 |*PROPOSED*
-|Ryan: tools "may also need to use a compound release name". SemVer ignores build metadata for precedence, so the marker does not change version ordering. Open detail: combining with existing build metadata (`+oso1.0.0.build5` is valid but ambiguous; alternatives are a fixed position or a single identifier such as `+oso-1-0-0`). Described on xref:open-shell-org::certification-about.adoc#conformance-marker[About certification].
+|Ryan: tools "may also need to use a compound release name". SemVer ignores build metadata for precedence, so the marker does not change version ordering. Open detail: combining with existing build metadata (`+freecli1.0.0.build5` is valid but ambiguous; alternatives are a fixed position or a single identifier such as `+freecli-1-0-0`). Described on xref:freecli::certification-about.adoc#conformance-marker[About certification].
 
 |Manifest format
 |JSON5 (`*.manifest.json5`), `manifest: 0`, validated by JSON Schema after parsing
@@ -112,7 +112,7 @@ Rows marked *PROVISIONAL* can change before v1. Rows marked *Decided* are settle
 |Implementation language
 |D (LDC), packaged with dub
 |PROVISIONAL
-|The Open Shell runtime and shell-context stubs are in D. It builds native single binaries for Windows, Linux and macOS.
+|The Plus Shell runtime and shell-context stubs are in D. It builds native single binaries for Windows, Linux and macOS.
 
 |Legacy subtree name
 |`legacy/`
@@ -226,5 +226,5 @@ On Unix PATH-based shells, coreutils/BSD `install(1)` already exists and copies 
 * *Namespace model:* `install` is the root `install` node. `install(1)` is registered at `legacy/install`. `install` resolves to the resolver; `legacy/install` reaches the file copier.
 * *Plain PATH shells:* packaging MUST NOT overwrite `/usr/bin/install`. Put the resolver ahead on the user's PATH only (for example `~/.local/bin`), or use a shell alias or function. Never change the system PATH.
 * *Build scripts:* scripts that call `install(1)` with its file-copy flags (`-m`, `-D`, `-d`, `-o`, `-g`, ...) MUST keep working.
-* *Passthrough (PROVISIONAL, implemented in openshellorg/install):* when the arguments look like install(1) (any install(1) option, or an existing source file followed by a destination), the resolver hands them unchanged to the real install(1) at a fixed system path (`/usr/bin/install`, `/bin/install`, or Homebrew `ginstall`), never found by searching PATH, and returns its exit status. Resolver commands and flags (`search`, `managers`, `help`, `--help`, `--version`) always win, and bare `install` prints help.
+* *Passthrough (PROVISIONAL, implemented in FreeCLI/install):* when the arguments look like install(1) (any install(1) option, or an existing source file followed by a destination), the resolver hands them unchanged to the real install(1) at a fixed system path (`/usr/bin/install`, `/bin/install`, or Homebrew `ginstall`), never found by searching PATH, and returns its exit status. Resolver commands and flags (`search`, `managers`, `help`, `--help`, `--version`) always win, and bare `install` prints help.
 * *Windows:* there is no `install` command, so there is no clash.

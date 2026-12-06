@@ -7,4 +7,4 @@ Hierarchical command namespace: normative spec, JSON Schemas and a D reference r
 
 Status: spec + schemas + registry library (v0). See xref:spec.adoc[] and xref:provisional.adoc[].
 
-Design seed: link:https://github.com/openshellorg/project-plans/blob/main/seeds/2026-10-26%20-%20hierarchical-command-namespace.md[project-plans]. Concept: xref:open-shell-org::concept-command-namespace.adoc[Command namespace and context requests].
+Design seed: link:https://github.com/FreeCLI/project-plans/blob/main/seeds/2026-10-26%20-%20hierarchical-command-namespace.md[project-plans]. Concept: xref:freecli::concept-command-namespace.adoc[Command namespace and context requests].

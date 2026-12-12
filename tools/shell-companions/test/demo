@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Fake OSO tool for tests: emits CH-23 JSON help with the proposed CH-25 option fields."""
+"""Fake SOS tool for tests: emits CH-23 JSON help with the proposed CH-25 option fields."""
 import json, sys
 SPEC = {
-  "name": "demo", "version": "0.3.0", "title": "Demo tool", "summary": "fake OSO tool for companion tests",
+  "name": "demo", "version": "0.3.0", "title": "Demo tool", "summary": "fake SOS tool for companion tests",
   "global_options": [
     {"name": "help", "aliases": ["h"], "summary": "show help"},
     {"name": "quiet", "aliases": ["q"], "summary": "less output"},

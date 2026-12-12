@@ -13,11 +13,11 @@ def shell(kind, histexpand=True):
     if kind == 'bash':
         hx = 'set -o histexpand' if histexpand else 'set +o histexpand'
         p = pexpect.spawn('bash', ['--norc', '-i'], env=ENV, encoding='utf-8', timeout=6, dimensions=(40, 200))
-        p.sendline(f"PS1='P> '; {hx}; source {ROOT}/shell/shell-companion.bash; oso_register demo")
+        p.sendline(f"PS1='P> '; {hx}; source {ROOT}/shell/shell-companion.bash; sos_register demo")
     else:
         hx = 'setopt banghist' if histexpand else 'unsetopt banghist'
         open(ENV['HOME'] + '/.zshrc', 'w').write(
-            f"PS1='P> '; setopt interactivecomments; {hx}; autoload -Uz compinit; compinit -u; source {ROOT}/shell/shell-companion.zsh; oso_register demo\n"
+            f"PS1='P> '; setopt interactivecomments; {hx}; autoload -Uz compinit; compinit -u; source {ROOT}/shell/shell-companion.zsh; sos_register demo\n"
             "zstyle ':completion:*' list-rows-first true\n")
         p = pexpect.spawn('zsh', ['-i'], env=dict(ENV, ZDOTDIR=ENV['HOME']), encoding='utf-8', timeout=6, dimensions=(40, 200))
     p.expect('P> '); p.expect('P> ') if kind == 'bash' else None
@@ -44,12 +44,12 @@ def preserved(token):
     def check(o, r):
         return (f"ARGV ['install', '{token}']" in o and 'CH-28' in o
                 and f"{token[:-1]} 2 or {token[:-1]} high" in o
-                and f"{token[:-1]}~" not in o and 'not OSO certified' not in o)
+                and f"{token[:-1]}~" not in o and 'not SOS certified' not in o)
     return check
 
 def quoted_preserved(token):
     def check(o, r):
-        return (f"ARGV ['install', '{token}']" in o and 'not OSO certified' not in o
+        return (f"ARGV ['install', '{token}']" in o and 'not SOS certified' not in o
                 and '~' not in o.split("ARGV", 1)[-1])
     return check
 
@@ -61,13 +61,13 @@ for s in ('bash', 'zsh'):
 for sh in available:
     run(sh, ['demo install -force!\r'], preserved('-force!'), '-force!', 'enter')
     run(sh, ['demo install -clean!!\r'],
-        lambda o, r: 'CH-28' in o and 'Level value:' in o and '-clean~~' not in o and 'not OSO certified' not in o,
+        lambda o, r: 'CH-28' in o and 'Level value:' in o and '-clean~~' not in o and 'not SOS certified' not in o,
         '-clean!! not rewritten', 'enter')
     run(sh, ['demo install -x-v-z!\r'], preserved('-x-v-z!'), '-x-v-z!', 'enter')
     run(sh, ["demo install '-force!'\r"], quoted_preserved('-force!'), 'single-quoted', 'enter')
     run(sh, ['demo install -force! # note!!\r'], preserved('-force!'), 'comment', 'enter')
     run(sh, ['demo install -force~\r'],
-        lambda o, r: "ARGV ['install', '-force~']" in o and 'not OSO certified' not in o and 'fallback' not in o,
+        lambda o, r: "ARGV ['install', '-force~']" in o and 'not SOS certified' not in o and 'fallback' not in o,
         'tilde is not a fallback', 'enter')
     run(sh, ['echo hi\recho !!\r'],
         lambda o, r: 'echo hi\nhi' in o and 'hi\n' in o and 'CH-28' not in o,
@@ -96,14 +96,14 @@ for sh in available:
                             and '-clean high' in o and 'CH-28' in o and 'not decided' in o
                             and '-clean~~' not in o and '-clean!!' not in o)
     if sh == 'zsh':
-        run(sh, ['demo install -f-stop -xvz -x-z'], lambda o, r: 'memo=oso' in r or '\x1b[4m' in r or '\x1b[31m' in r, 'underline illegal', 'highlight', 1.5)
+        run(sh, ['demo install -f-stop -xvz -x-z'], lambda o, r: 'memo=sos' in r or '\x1b[4m' in r or '\x1b[31m' in r, 'underline illegal', 'highlight', 1.5)
         run(sh, ['demo install -clean'], hint_ok, 'hint points at CH-28', 'hint', 1.5)
         run(sh, ['demo install -clean!'],
             lambda o, r: '>-clean!' in o and 'CH-28' not in o and '-clean 2:' in o and '-clean~' not in o,
             'bang hint when history expansion is off', 'hint', 1.5, histexpand=False)
     else:
-        run(sh, ['demo install -f-stop -x-dry-run -xvz -x-z --crf\r'], has('oso: -f-stop', 'oso: -x-dry-run', 'oso: -xvz', 'oso: --crf'), 'warn on Enter', 'highlight', 1.5)
-        run(sh, ['demo install -x-z\r'], lambda o, r: 'oso:' not in o, 'no false positive -x-z', 'highlight', 1.5)
+        run(sh, ['demo install -f-stop -x-dry-run -xvz -x-z --crf\r'], has('sos: -f-stop', 'sos: -x-dry-run', 'sos: -xvz', 'sos: --crf'), 'warn on Enter', 'highlight', 1.5)
+        run(sh, ['demo install -x-z\r'], lambda o, r: 'sos:' not in o, 'no false positive -x-z', 'highlight', 1.5)
         run(sh, ['demo install -clean\x1bh'], hint_ok, 'Alt-h hint points at CH-28', 'hint', 1.5)
         run(sh, ['demo install -clean!\x1bh'],
             lambda o, r: '>-clean!' in o and 'CH-28' not in o and '-clean 2:' in o and '-clean~' not in o,

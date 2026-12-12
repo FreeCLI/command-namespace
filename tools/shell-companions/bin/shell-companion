@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""shell-companion: optional shell-side helper for OSO (NS-15) tools. PROVISIONAL.
+"""shell-companion: optional shell-side helper for SOS (NS-15) tools. PROVISIONAL.
 
-Subcommands (all read the line from the OSO_LINE env var, cursor from OSO_CURSOR):
+Subcommands (all read the line from the SOS_LINE env var, cursor from SOS_CURSOR):
   warn             print a line for each plain option word whose '!' suffix this shell will not pass through
   lint             print "start end message" for each illegal NS-15 token
   complete         print "word<TAB>description" candidates for the word at the cursor
   hint             print a hint about the option at the cursor
   spec TOOL        print the cached machine-readable spec of TOOL (fetch with `TOOL -help -json`)
 
-There is no rewrite. '!' is never turned into '~'. OSO_HISTEXPAND=0 means this shell
+There is no rewrite. '!' is never turned into '~'. SOS_HISTEXPAND=0 means this shell
 passes '!' through; anything else (including unset) means it expands '!' and '!'
 levels must not be offered.
 
@@ -16,13 +16,19 @@ The tool never depends on this program. Everything here is derived from the tool
 """
 import hashlib, json, os, re, shutil, subprocess, sys
 
+
+def _env(name, default=None):
+    """Read SOS_<name>, falling back to the pre-rename OSO_<name> for one release."""
+    v = os.environ.get('SOS_' + name)
+    return v if v is not None else os.environ.get('OSO_' + name, default)
+
 OPT_RE = re.compile(r'^-[a-z0-9]+(?:-[a-z0-9]+)*$')
 SEPS = set(';|&()<>\n')
 
 def history_expands():
-    """True when this shell expands '!'. The glue sets OSO_HISTEXPAND to 0 or 1.
+    """True when this shell expands '!'. The glue sets SOS_HISTEXPAND to 0 or 1.
     Unset means yes: the companion targets interactive bash and zsh."""
-    v = os.environ.get('OSO_HISTEXPAND')
+    v = _env('HISTEXPAND')
     if v is None:
         return True
     return v.strip().lower() not in ('0', 'false', 'no', 'off')
@@ -97,7 +103,7 @@ def warn(line):
         if not suf or not OPT_RE.match(base):
             continue
         msgs.append(
-            "oso: %s: '!' is not usable in this shell (history expansion). "
+            "sos: %s: '!' is not usable in this shell (history expansion). "
             "See this tool's compatibility page (CH-28). Level value: %s 2 or %s high."
             % (t['text'], base, base))
     return msgs
@@ -117,7 +123,7 @@ def load_spec(tool):
         f = os.path.join(d, open(idx).read().strip())
         if os.path.exists(f): return json.load(open(f))
     neg = os.path.join(d, f'{tool}.{key}.none')
-    if os.path.exists(neg): return None           # not an OSO tool; don't ask again for this binary
+    if os.path.exists(neg): return None           # not an SOS tool; don't ask again for this binary
     try:
         r = subprocess.run([path, '-help', '-json'], capture_output=True, text=True, timeout=3)
         spec = json.loads(r.stdout)
@@ -292,8 +298,8 @@ def hint(line, cursor):
 # ---------------------------------------------------------------- main
 def main():
     a = sys.argv[1:]
-    line = os.environ.get('OSO_LINE', '')
-    cursor = int(os.environ.get('OSO_CURSOR', len(line)))
+    line = _env('LINE', '')
+    cursor = int(_env('CURSOR', len(line)))
     if not a: print(__doc__); return
     if a[0] == 'warn':
         for m in warn(line): print(m)

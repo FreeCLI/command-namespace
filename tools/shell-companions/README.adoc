@@ -35,11 +35,11 @@ Tools never depend on it; the baseline remains library-generated completions (`<
 [source,sh]
 ----
 source tools/shell-companions/shell/shell-companion.zsh   # or shell-companion.bash
-oso_register demo     # once per FreeCLI-conforming tool (function name unchanged)
+sos_register demo     # once per FreeCLI-conforming tool (oso_register still works for one release)
 ----
 
 Override the core path with `SHELL_COMPANION=/path/to/bin/shell-companion`.
-Disable highlighting or hints with `OSO_HIGHLIGHT=0` or `OSO_HINTS=0`.
+Disable highlighting or hints with `SOS_HIGHLIGHT=0` or `SOS_HINTS=0`. The old `OSO_*` names are still read for one release.
 
 == Spec
 
@@ -48,8 +48,8 @@ The companion runs `<tool> -help -json` (CH-23) and reads the provisional CH-25/
 `{name, aliases[], summary, levels[], operand{name,type,values}, children[]}` where `levels[i]` is the meaning with i+1 `!` suffixes
 and `children` are options one dash deeper (Candidate B). `type` is `path|file|dir|string|int|enum`.
 
-The glue passes `OSO_HISTEXPAND=1` when the shell expands `!` (`histexpand` / `banghist`) and `OSO_HISTEXPAND=0` when it does not.
-There is no `OSO_BANG` display swap and no `~` candidate.
+The glue passes `SOS_HISTEXPAND=1` when the shell expands `!` (`histexpand` / `banghist`) and `SOS_HISTEXPAND=0` when it does not.
+There is no `SOS_BANG` display swap and no `~` candidate.
 
 Specs are cached in `$XDG_CACHE_HOME/shell-companions/` (default `~/.cache/shell-companions/`), keyed by the binary's real path, mtime and size; non-conforming binaries are negatively cached.
 

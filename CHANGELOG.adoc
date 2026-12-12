@@ -1,5 +1,11 @@
 = Changelog
 
+== 2026-12-12
+
+=== OSO names become SOS
+
+* Shell companions use `SOS_*` variables (`SOS_LINE`, `SOS_CURSOR`, `SOS_HISTEXPAND`, `SOS_HIGHLIGHT`, `SOS_HINTS`, `SOS_HL_STYLE`) and `sos_register`. The old `OSO_*` settings and `oso_register` still work for one release.
+
 == 2026-12-05
 
 * Renamed for FreeCLI: OpenShellOrg is now FreeCLI (freecli.org) and open-shell is now Plus Shell (`plush`); links point to github.com/FreeCLI and docs.freecli.org.
